@@ -1,4 +1,4 @@
-from jobfeed.feed import normalize_city, min_years, is_fresher, dedupe
+from jobfeed.feed import normalize_city, min_years, is_fresher, dedupe, search
 
 def test_city_aliases_ignore_case():
     assert normalize_city("bangalore") == "Bengaluru"
@@ -14,3 +14,16 @@ def test_dedupe_ignores_case_and_tracking_params():
     a = {"company": "Acme Labs", "title": "Data Analyst", "city": "Pune", "url": "https://x/1"}
     b = {"company": "Acme Labs", "title": "DATA ANALYST", "city": "pune", "url": "https://x/1?utm_source=feed"}
     assert len(dedupe([a, b])) == 1
+
+def test_search_filters_freshers_city_and_role_and_sorts_newest_first():
+    jobs = [
+        {"company": "A", "title": "Data Analyst", "city": "Pune", "experience": "0-2 yrs", "posted_on": "2026-01-02"},
+        {"company": "B", "title": "Senior Analyst", "city": "PUNE", "experience": "4 years", "posted_on": "2026-01-03"},
+        {"company": "C", "title": "Analyst Intern", "city": "Mumbai", "experience": "Internship", "posted_on": "2026-01-04"},
+    ]
+
+    freshers = search(jobs, city="pune", role_contains="analyst")
+    all_matches = search(jobs, city="Pune", role_contains="analyst", fresher_only=False)
+
+    assert [job["company"] for job in freshers] == ["A"]
+    assert [job["company"] for job in all_matches] == ["B", "A"]
